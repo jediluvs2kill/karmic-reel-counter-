@@ -209,7 +209,13 @@ public class MainActivity extends Activity {
     }
     void controls(boolean ready){
         LinearLayout health=card();
-        label(health,"Tracker diagnostics  ·  3.1",19,white);
+        label(health,"Tracker diagnostics  ·  3.2",19,white);
+        button(health,"Test floating number for 5 seconds",true,()->{
+            Toast.makeText(this,ReelsAccessibilityService.testBubble(),Toast.LENGTH_SHORT).show();
+        });
+        label(health,"Waiting means Glass sees Instagram but cannot identify a Reel. Only confirmed visits count.",13,muted);
+        label(health,"Screen source   "+ReelsAccessibilityService.route,14,white);
+        label(health,ReelsAccessibilityService.signals,13,muted);
         label(health,"Since app process started",13,muted);
         label(health,"Instagram event   "+stamp(ReelsAccessibilityService.eventAt),14,white);
         label(health,"Reel detected   "+stamp(ReelsAccessibilityService.reelAt),14,white);

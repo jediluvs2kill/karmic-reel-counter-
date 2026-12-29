@@ -18,6 +18,20 @@ public class ReelsAccessibilityService extends AccessibilityService {
     private WindowManager windows;
     private TextView badge;
     private long remindUntil;
+    static String signals="No Instagram screen scanned";
+    private final Runnable endTest=()->{hide();schedule(0);};
+    static String testBubble(){
+        ReelsAccessibilityService svc=live;
+        if(svc==null)return "Reconnect Glass in Android Accessibility first";
+        svc.stopTracking();
+        svc.show("TEST   123");
+        svc.handler.postDelayed(svc.endTest,5000);
+        return overlayIssue.isEmpty()?"Look for TEST 123 near the upper left":overlayIssue;
+    }
+    public void onConfigurationChanged(android.content.res.Configuration config){
+        super.onConfigurationChanged(config);
+        hide();schedule(150);
+    }
     private final ScanPolicy policy=new ScanPolicy();
     private static ReelsAccessibilityService live;
     static boolean bound(){return live!=null;}
@@ -67,10 +81,11 @@ public class ReelsAccessibilityService extends AccessibilityService {
         if(live!=this||!prefs.getBoolean("enabled",false)||e==null||
             !"com.instagram.android".contentEquals(String.valueOf(e.getPackageName())))return;
         eventAt=System.currentTimeMillis();eventUptime=SystemClock.uptimeMillis();
+        capture(e);
         schedule(e.getEventType()==AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED?160:55);
     }
     private void stopTracking(){
-        handler.removeCallbacks(scan);policy.reset();missing=0;
+        forgetSource();handler.removeCallbacks(endTest);handler.removeCallbacks(scan);policy.reset();missing=0;
         session.end(SystemClock.elapsedRealtime());
         hide();remindUntil=0;
     }
@@ -86,12 +101,64 @@ public class ReelsAccessibilityService extends AccessibilityService {
         if(history!=null)history.close();
         super.onDestroy();
     }
+    private int instagramWindow=-1;
+    private long sourceAt=-10000;
+    private AccessibilityNodeInfo recent;
+    static String route="Awaiting Instagram";
+    private void forgetSource(){
+        if(recent!=null){recent.recycle();recent=null;}
+    }
+    private void capture(AccessibilityEvent event){
+        int w=event.getWindowId();
+        if(w!=instagramWindow){forgetSource();instagramWindow=w;}
+        if(missing==0||SystemClock.uptimeMillis()-sourceAt<120)return;
+        sourceAt=SystemClock.uptimeMillis();
+        forgetSource();
+        try{
+            AccessibilityNodeInfo node=event.getSource();
+            for(int i=0;node!=null&&i<32;i++){
+                if(!isInstagram(node)||node.getWindowId()!=w){node.recycle();return;}
+                AccessibilityNodeInfo parent=node.getParent();
+                if(parent==null)break;
+                node.recycle();node=parent;
+            }
+            if(node!=null&&isInstagram(node)&&node.getWindowId()==w)recent=node;
+            else if(node!=null)node.recycle();
+        }catch(IllegalStateException|SecurityException ignored){forgetSource();}
+    }
+    private static boolean isInstagram(AccessibilityNodeInfo node){
+        return "com.instagram.android".contentEquals(String.valueOf(node.getPackageName()));
+    }
+    private AccessibilityNodeInfo lookup(){
+        AccessibilityNodeInfo root=getRootInActiveWindow();
+        if(root!=null){
+            forgetSource();
+            if(isInstagram(root))route="Active screen";
+            return root;
+        }
+        boolean other=false;
+        List<AccessibilityWindowInfo> windowsList=getWindows();
+        try{
+            for(AccessibilityWindowInfo w:windowsList){
+                if(w.getType()!=AccessibilityWindowInfo.TYPE_APPLICATION||!(w.isActive()||w.isFocused()))continue;
+                if(w.getId()!=instagramWindow){other=true;continue;}
+                AccessibilityNodeInfo n=w.getRoot();
+                if(n==null)continue;
+                if(isInstagram(n)){forgetSource();route="Instagram window";return n;}
+                n.recycle();other=true;
+            }
+        }finally{for(AccessibilityWindowInfo w:windowsList)w.recycle();}
+        if(recent!=null&&!other&&SystemClock.uptimeMillis()-sourceAt<450){
+            AccessibilityNodeInfo n=recent;recent=null;route="Instagram event";return n;
+        }
+        forgetSource();route="No accessible Instagram screen";return null;
+    }
     private int missing;
     private long eventUptime=-10000;
     private void unavailable(String reason,boolean withinInstagram){
-        lastResult=reason;hide();
+        lastResult=reason;if(!withinInstagram||!prefs.getBoolean("bubble",true)||reason.startsWith("Editing"))hide();
         if(++missing>=3){session.end(SystemClock.elapsedRealtime());remindUntil=0;}
-        if(withinInstagram||missing<10)schedule(policy.retry());
+        if(withinInstagram||missing<10||SystemClock.uptimeMillis()-eventUptime<30000)schedule(policy.retry());
     }
     private final Runnable scan=new Runnable(){
         public void run(){
@@ -101,7 +168,7 @@ public class ReelsAccessibilityService extends AccessibilityService {
                getSystemService(KeyguardManager.class).isKeyguardLocked()){stopTracking();return;}
             String id;
             try{
-                AccessibilityNodeInfo root=getRootInActiveWindow();
+                AccessibilityNodeInfo root=lookup();
                 if(root==null){unavailable("Screen unavailable",false);return;}
                 try{
                     if(!"com.instagram.android".contentEquals(String.valueOf(root.getPackageName()))){
@@ -109,10 +176,14 @@ public class ReelsAccessibilityService extends AccessibilityService {
                         if(SystemClock.uptimeMillis()-eventUptime<1500)schedule(300);
                         return;
                     }
+                    if(missing>0&&!"Instagram event".equals(route))root.refresh();
                     Frame f=new Frame();f.visit(root,0);
+                    signals="Nodes "+(500-f.budget)+" · viewer "+(f.viewerFound()?"yes":"no")+" · author "+(!f.author.isEmpty()?"yes":"no")+" · caption "+(!f.caption.isEmpty()?"yes":"no");
                     id=f.key();
                     if(id==null){
-                        unavailable(f.blocked?"Input or comments visible":f.viewer?"Reel labels unavailable":"Reels viewer not recognized",true);
+                        unavailable(f.diagnosis(),true);
+                        if(prefs.getBoolean("bubble",true)&&!f.blocked)
+                            show("Ⅱ  "+session.count()+"  ·  Waiting");
                         return;
                     }
                 }finally{root.recycle();}
@@ -125,45 +196,42 @@ public class ReelsAccessibilityService extends AccessibilityService {
                 session.reminded=true;remindUntil=now+9000;
             }
             if(now<remindUntil)show("Time for a break");
-            else if(session.running()&&prefs.getBoolean("bubble",true))show("▶  "+session.count());
+            else if(prefs.getBoolean("bubble",true))show((session.running()?"▶  ":"…  ")+session.count());
             else hide();
             schedule(session.running()?375:125);
         }
     };
     // Require viewer-specific evidence, not just video playback or a tab label.
-    static class Frame {
-        int budget=280;
-        boolean viewer,selected,like,comment,share,blocked;
-        String author="",caption="",audio="";
+    static class Frame extends ReelSignals {
+        int budget=500;
         void visit(AccessibilityNodeInfo n,int depth){
-            if(depth>22||--budget<0||!n.isVisibleToUser())return;
+            if(depth>30||--budget<0)return;
+            if(n.isVisibleToUser()&&!n.isPassword()){
             String id=String.valueOf(n.getViewIdResourceName()).toLowerCase(Locale.ROOT);
             String label=String.valueOf(n.getContentDescription()==null?"":n.getContentDescription()).trim();
-            String value=n.getText()==null?label:n.getText().toString().trim();
+            String value=n.isEditable()||n.getText()==null?label:n.getText().toString().trim();
             String low=label.toLowerCase(Locale.ROOT);
-            if(id.contains("clips_viewer")||id.contains("reels_viewer")||id.contains("clips_video_container"))viewer=true;
-            if(n.isSelected()&&(low.equals("reels")||id.contains("clips_tab")))selected=true;
-            if(id.contains("comment_composer")||id.contains("comments_recycler")||n.isEditable())blocked=true;
-            if(low.equals("like")||low.equals("unlike")||id.contains("like_button"))like=true;
+            if(id.contains("clips_viewer")||id.contains("reels_viewer")||id.contains("clips_video_container")||id.contains("clips_view_pager")||id.contains("reels_view_pager"))viewer=true;
+            if(n.isSelected()&&(low.equals("reels")||low.startsWith("reels,")||value.equalsIgnoreCase("Reels")||id.contains("clips_tab")))selected=true;
+            if(block(id,n.isEditable(),n.isFocused()))blocked=true;
+            if(low.startsWith("reel by ")||low.startsWith("reel from "))byline=true;
+            if(!n.isEditable()&&!n.isPassword()){
+            if(low.equals("like")||low.startsWith("like,")||low.startsWith("unlike")||id.contains("like_button"))like=true;
             if(low.startsWith("comment")||id.contains("comment_button"))comment=true;
             if(low.startsWith("share")||low.equals("send")||id.contains("share_button"))share=true;
             if(!value.isEmpty()){
                 if(author.isEmpty()&&(id.contains("username")||id.contains("user_name")||id.contains("author_name")))author=value;
                 if(caption.isEmpty()&&(id.contains("caption")||id.contains("media_description")))caption=value;
                 if(audio.isEmpty()&&(id.contains("audio_title")||id.contains("music_attribution")))audio=value;
-                if(author.isEmpty()&&low.startsWith("reel by "))author=label.substring(8).split("[,\\n]")[0];
+                if(author.isEmpty()&&(low.startsWith("reel by ")||low.startsWith("reel from ")))author=label.substring(low.startsWith("reel by ")?8:10).split("[,\\n]")[0];
                 if(audio.isEmpty()&&low.contains("original audio"))audio=label;
+            }
+            }
             }
             for(int i=0;i<n.getChildCount()&&budget>0;i++){
                 AccessibilityNodeInfo child=n.getChild(i);
                 if(child!=null){try{visit(child,depth+1);}finally{child.recycle();}}
             }
-        }
-        String key(){
-            if(blocked||!(viewer||(selected&&like&&comment&&share)))return null;
-            if(author.isEmpty()&&caption.isEmpty())return null;
-            String detail=caption.isEmpty()?audio:caption;
-            return author+"|"+detail.substring(0,Math.min(48,detail.length()));
         }
     }
     private void hide(){
@@ -174,7 +242,7 @@ public class ReelsAccessibilityService extends AccessibilityService {
         if(badge!=null&&!badge.isAttachedToWindow())hide();
         if(badge==null){
             TextView b=new TextView(this);
-            b.setTextColor(0xff97ffeb);b.setTextSize(16);b.setPadding(28,16,28,16);
+            b.setText(text);b.setTypeface(Typeface.DEFAULT_BOLD);b.setTextColor(0xff97ffeb);b.setTextSize(19);b.setPadding(28,16,28,16);
             GradientDrawable bg=new GradientDrawable();bg.setColors(new int[]{0xef163946,0xef211e45});bg.setStroke(2,0x809effee);bg.setCornerRadius(80);b.setBackground(bg);
             WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
@@ -188,7 +256,7 @@ public class ReelsAccessibilityService extends AccessibilityService {
                     return true;
                 }
             });
-            try{windows.addView(b,p);badge=b;overlayIssue="";}catch(WindowManager.BadTokenException|WindowManager.InvalidDisplayException|SecurityException ex){overlayIssue="Counter display unavailable";return;}
+            try{windows.addView(b,p);badge=b;overlayIssue="";}catch(WindowManager.BadTokenException|WindowManager.InvalidDisplayException|SecurityException ex){overlayIssue="Overlay error · "+ex.getClass().getSimpleName();return;}
         }
         if(!text.contentEquals(badge.getText()))badge.setText(text);
     }

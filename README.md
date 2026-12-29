@@ -1,6 +1,13 @@
-# Karmic Glass 3.1 · Instagram Reel Counter
+# Karmic Glass 3.2 · Instagram Reel Counter
 
-[Download Glass 3.1 for Android](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Glass-3.1.apk) · [SHA-256](downloads/SHA256SUMS) · [Original 2.0 APK](downloads/Karmic-Reel-Counter-2.0.apk)
+[Download Glass 3.2 for Android](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Glass-3.2.apk) · [SHA-256](downloads/SHA256SUMS) · [Original 2.0 APK](downloads/Karmic-Reel-Counter-2.0.apk)
+ 
+## Counter check in 3.2
+ 
+When Android returns no active screen, Glass uses interactive window metadata to find the active or focused Instagram application window matching its event ID. A recent Instagram event source can also supply the layout. Only Instagram content is scanned. No new network permission.
+
+Update over Glass 3.0 or 3.1. Under Settings, use Test floating number to show TEST 123 for five seconds without recording a visit. This requires a connected accessibility service. With the bubble enabled, Waiting on Instagram indicates that the screen has no confirmed Reel. A visible, unfocused comment field no longer suppresses detection. The detector recognizes more viewer labels and skips password fields. Diagnostic flags indicate whether viewer, author or caption evidence was found. No label text is saved. Real-device validation pending.
+
 ## Tracking recovery in 3.1
 
 Install over Glass 3.0 without uninstalling. The signing certificate, application ID and database schema are unchanged. Keep the separate 2.0 app paused. In Glass Settings, enable tracking and the floating count. Open Instagram Reels and check three distinct videos for several seconds each. Return to Settings and refresh the diagnostics.
@@ -45,7 +52,7 @@ Android accessibility is powerful. This service requests events only from com.in
 
 The uploaded Kotlin sketch was rewritten in platform Java. Open this folder as a Gradle project with JDK 17, Gradle 8.9, Android Gradle Plugin 8.7.3 and SDK 35. No wrapper bundled. Run `gradle :app:assembleDebug` with Gradle installed. The included preview was compiled directly with ECJ 3.39 and SDK 35 build tools (AAPT2, D8, zipalign, apksigner). The private preview key is excluded. Gradle builds will not have the same signature.
 
-    javac -d build/tests app/src/main/java/com/reelscounter/Session.java app/src/main/java/com/reelscounter/Patterns.java tests/*.java
+    javac -d build/tests app/src/main/java/com/reelscounter/Session.java app/src/main/java/com/reelscounter/Patterns.java app/src/main/java/com/reelscounter/ScanPolicy.java app/src/main/java/com/reelscounter/ReelSignals.java tests/*.java
     java -ea -cp build/tests com.reelscounter.SessionTest
     java -ea -cp build/tests com.reelscounter.PatternsTest
     sha256sum -c downloads/SHA256SUMS
