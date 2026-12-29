@@ -114,8 +114,8 @@ public class ReelsAccessibilityService extends AccessibilityService {
     private void show(String text){
         if(badge==null){
             TextView b=new TextView(this);
-            b.setTextColor(0xffbaf777);b.setTextSize(16);b.setPadding(28,16,28,16);
-            GradientDrawable bg=new GradientDrawable();bg.setColor(0xed10151a);bg.setCornerRadius(80);b.setBackground(bg);
+            b.setTextColor(0xff97ffeb);b.setTextSize(16);b.setPadding(28,16,28,16);
+            GradientDrawable bg=new GradientDrawable();bg.setColors(new int[]{0xef163946,0xef211e45});bg.setStroke(2,0x809effee);bg.setCornerRadius(80);b.setBackground(bg);
             WindowManager.LayoutParams p=new WindowManager.LayoutParams(-2,-2,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT);

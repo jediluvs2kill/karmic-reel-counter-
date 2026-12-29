@@ -1,15 +1,23 @@
-# Karmic Reel Counter · 2.0 preview
+# Karmic Glass 3.0 · Instagram Reel Counter
 
-[Download the signed Android APK](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Reel-Counter-2.0.apk) · [SHA-256](downloads/SHA256SUMS)
+[Download Glass 3.0 for Android](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Glass-3.0.apk) · [SHA-256](downloads/SHA256SUMS) · [Original 2.0 APK](downloads/Karmic-Reel-Counter-2.0.apk)
 
-Android 8.0 or later. Instagram only. This is a test-signed sideload build. It has passed session logic checks and signing verification. Live compatibility with Instagram is unverified. A future build signed by another key will require uninstalling this one, which deletes history.
+## Start here
 
-## First run
+Glass installs separately under com.reelscounter.glass because the old preview signing key was temporary. Keep the original installed to retain its history. Turn off tracking there before switching to Glass. Version 3 starts a new local history. Android 8.0 or later. Test signed, live layout and detection on v3 still require device verification.
 
-1. Install the APK and open Karmic Reel Counter.
-2. Turn on tracking. Read the disclosure and open Android Accessibility settings. Enable Karmic Reel Counter only if you trust the build. Android may restrict sideloaded accessibility services.
-3. Open the Instagram Reels tab. The optional draggable badge shows distinct detected items in this session. Return to the dashboard for completed visits.
-4. Pick a 5, 10 or 20 minute reminder for a brief on-screen prompt once per continuous session. Off is the default. Erasing local history also pauses tracking.
+1. Open Glass → Settings. Turn on tracking and read the disclosure. If you trust the app, enable Karmic Glass in Android Accessibility settings.
+2. Open Instagram and swipe through a few Reels. Return to Overview after leaving the viewer to see completed visits.
+3. Choose Today, 7 days or 30 days. Tap a chart bar to see its recorded duration. Settings controls the draggable session badge and optional 5, 10 or 20 minute reminder.
+
+## Reading the dashboard
+
+- Overview compares the share of visits lasting at least ten seconds with their share of time. The dial shows visits lasting at least three seconds as a percentage of all visits.
+- Patterns groups visits separated by less than a minute. Quick returns are breaks lasting one to ten minutes inclusive. Gaps are excluded from viewing time. Time beyond five minutes is the sum of time above five minutes per group. Groups are clipped at the start of the selected period.
+- Distinct counts and reminders still use the detector's continuous session, which ends when the viewer disappears. Opening a different app briefly can therefore reset the badge even if Patterns groups the visits together.
+- Visit duration uses four bands. Median and 90th percentile use nearest rank. The skip streak resets on a watched visit or a minute away. Visits per minute uses recorded viewing time.
+- Late night means visits starting at 23:00 through 05:59 local time. Hours and days use visit start time. The daily chart always spans 30 days. Today is partial. The previous period is a full block of calendar days.
+- These are on-screen estimates, including pauses. They cannot establish attention, playback completion or intent.
 
 ## How to read the numbers
 
@@ -17,7 +25,7 @@ Android 8.0 or later. Instagram only. This is a test-signed sideload build. It h
 - Author and the first 48 characters of a caption or audio label form an in-memory identifier. Similar captions may merge. Changing labels may split a visit. No stable Instagram media ID is available to this detector.
 - A → B → A in one session means two distinct Reels and three visits. Losing the viewer ends a session. The same Reel can count again in a later session.
 - Watched means at least three seconds visible. Skipped means less. These are screen-time estimates, including pauses, not measurements of playback, attention or dopamine.
-- Today, seven days and thirty days use local calendar dates. Visits are assigned to the start hour. Tap an hour to inspect the visit count. The daily chart always shows 30 days. Lifetime starts at installation or the last reset.
+- Today, seven days and thirty days use local calendar dates. Visits are assigned to the start hour. Tap an hour to inspect screen time. The daily chart always shows 30 days. Lifetime starts at installation or the last reset.
 
 ## Privacy
 
@@ -27,10 +35,11 @@ Android accessibility is powerful. This service requests events only from com.in
 
 The uploaded Kotlin sketch was rewritten in platform Java. Open this folder as a Gradle project with JDK 17, Gradle 8.9, Android Gradle Plugin 8.7.3 and SDK 35. No wrapper bundled. Run `gradle :app:assembleDebug` with Gradle installed. The included preview was compiled directly with ECJ 3.39 and SDK 35 build tools (AAPT2, D8, zipalign, apksigner). The private preview key is excluded. Gradle builds will not have the same signature.
 
-    javac -d build/tests app/src/main/java/com/reelscounter/Session.java tests/SessionTest.java
+    javac -d build/tests app/src/main/java/com/reelscounter/Session.java app/src/main/java/com/reelscounter/Patterns.java tests/*.java
     java -ea -cp build/tests com.reelscounter.SessionTest
+    java -ea -cp build/tests com.reelscounter.PatternsTest
     sha256sum -c downloads/SHA256SUMS
-    apksigner verify --verbose downloads/Karmic-Reel-Counter-2.0.apk
+    apksigner verify --verbose downloads/Karmic-Glass-3.0.apk
 
 ## Phone validation
 
