@@ -1,6 +1,16 @@
-# Karmic Glass 3.0 · Instagram Reel Counter
+# Karmic Glass 3.1 · Instagram Reel Counter
 
-[Download Glass 3.0 for Android](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Glass-3.0.apk) · [SHA-256](downloads/SHA256SUMS) · [Original 2.0 APK](downloads/Karmic-Reel-Counter-2.0.apk)
+[Download Glass 3.1 for Android](https://raw.githubusercontent.com/jediluvs2kill/karmic-reel-counter-/main/downloads/Karmic-Glass-3.1.apk) · [SHA-256](downloads/SHA256SUMS) · [Original 2.0 APK](downloads/Karmic-Reel-Counter-2.0.apk)
+## Tracking recovery in 3.1
+
+Install over Glass 3.0 without uninstalling. The signing certificate, application ID and database schema are unchanged. Keep the separate 2.0 app paused. In Glass Settings, enable tracking and the floating count. Open Instagram Reels and check three distinct videos for several seconds each. Return to Settings and refresh the diagnostics.
+
+- No fresh Instagram event or disconnected service — toggle Glass off and on in Android Accessibility and reopen Reels.
+- Events arrive without a detection — check the last scan message. Close comments and use the full-screen Reels tab.
+- Detections arrive without a save — change Reels or leave the viewer to finish the visit.
+- Visits save without a bubble — check the floating count switch and use Reset counter and open Instagram.
+
+The diagnostics contain local timestamps and status labels only. They reset when the process restarts. Glass retries temporary screen gaps, avoids delaying scans during bursts, and checks again after unlock. A stopped Android service still requires system reconnection. Live device testing remains pending.
 
 ## Start here
 
@@ -39,7 +49,7 @@ The uploaded Kotlin sketch was rewritten in platform Java. Open this folder as a
     java -ea -cp build/tests com.reelscounter.SessionTest
     java -ea -cp build/tests com.reelscounter.PatternsTest
     sha256sum -c downloads/SHA256SUMS
-    apksigner verify --verbose downloads/Karmic-Glass-3.0.apk
+    apksigner verify --verbose downloads/Karmic-Glass-3.1.apk
 
 ## Phone validation
 

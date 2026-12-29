@@ -108,11 +108,11 @@ public class MainActivity extends Activity {
         boolean ready=connected(),enabled=prefs.getBoolean("enabled",false);
         label(body,"KARMIC   /   GLASS      •      03",11,mint);
         label(body,new String[]{"Your Reels","Viewing patterns","Controls"}[page],30,white);
-        label(body,!enabled?"Tracking paused":ready?"●  Tracking enabled   ·   Instagram":"Accessibility permission needed",14,muted);
+        label(body,ScanPolicy.status(enabled,ready,ReelsAccessibilityService.bound()),14,muted);
         if(page==2){controls(ready);return;}
         LinearLayout tabs=row(body);
         for(int d:new int[]{1,7,30})button(tabs,d==1?"Today":d+" days",days==d,()->{days=d;load();});
-        if(page==0)overview(ready&&enabled);else patterns();
+        if(page==0)overview(ready&&enabled&&ReelsAccessibilityService.bound());else patterns();
         label(body,"Based on completed visits. Screen time estimates include pauses. All data stays on this device.",13,muted);
     }
     void metric(LinearLayout line,String name,String val,int color){
@@ -204,7 +204,28 @@ public class MainActivity extends Activity {
         label(habits,"Late night   ·   "+duration(s.night),17,lilac);
         label(habits,"Visits starting from 11 pm to 6 am contributed "+(s.total==0?"no recorded time":pct(s.night,s.total)+" of your time")+".",14,muted);
     }
+    String stamp(long t){
+        return t==0?"None yet":new java.text.SimpleDateFormat("dd MMM HH:mm:ss",Locale.getDefault()).format(new Date(t));
+    }
     void controls(boolean ready){
+        LinearLayout health=card();
+        label(health,"Tracker diagnostics  ·  3.1",19,white);
+        label(health,"Since app process started",13,muted);
+        label(health,"Instagram event   "+stamp(ReelsAccessibilityService.eventAt),14,white);
+        label(health,"Reel detected   "+stamp(ReelsAccessibilityService.reelAt),14,white);
+        label(health,"Visit saved   "+stamp(ReelsAccessibilityService.savedAt),14,white);
+        label(health,"Last scan   "+ReelsAccessibilityService.lastResult,14,mint);
+        if(!ReelsAccessibilityService.overlayIssue.isEmpty())label(health,ReelsAccessibilityService.overlayIssue,14,white);
+        button(health,"Refresh status",false,()->load());
+        if(ready&&prefs.getBoolean("enabled",false)){
+            if(ReelsAccessibilityService.bound())button(health,"Reset counter and open Instagram",true,()->{
+                ReelsAccessibilityService.retryNow();
+                Intent i=getPackageManager().getLaunchIntentForPackage("com.instagram.android");
+                if(i!=null)startActivity(i);else Toast.makeText(this,"Instagram not found",Toast.LENGTH_SHORT).show();
+            });
+            else button(health,"Reconnect in Accessibility settings",true,()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+            label(health,"If no new events arrive, switch Karmic Glass off and on in Android Accessibility. Resetting the session keeps your history.",13,muted);
+        }
         label(body,"Pause the original Reel Counter before using Glass. Each app keeps its own history.",14,muted);
         LinearLayout controls=card();
         toggle(controls,"Track Instagram Reels","enabled",false);
